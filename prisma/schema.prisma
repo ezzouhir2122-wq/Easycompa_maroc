@@ -1,0 +1,241 @@
+// EasyCompta Maroc — schéma.
+// Développement : SQLite. Production : changer `provider` en "postgresql" (voir README).
+// Montants : entiers en CENTIMES (BigInt) => exacts sur SQLite comme PostgreSQL.
+// Les "enums" sont des chaînes validées par Zod (compatibilité SQLite).
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  memberships  Membership[]
+  attempts     ExerciseAttempt[]
+  auditLogs    AuditLog[]
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  name      String
+  currency  String   @default("MAD")
+  isDemo    Boolean  @default(false)
+  settings  String   @default("{}") // JSON : filière, EFP, année de formation…
+  createdAt DateTime @default(now())
+  memberships  Membership[]
+  fiscalYears  FiscalYear[]
+  journals     Journal[]
+  entries      JournalEntry[]
+  documents    SupportingDocument[]
+  exercises    Exercise[]
+  auditLogs    AuditLog[]
+}
+
+model Membership {
+  id     String @id @default(cuid())
+  userId String
+  orgId  String
+  role   String // ADMIN | ACCOUNTANT | TRAINER | STUDENT
+  user   User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  @@unique([userId, orgId])
+}
+
+model FiscalYear {
+  id        String   @id @default(cuid())
+  orgId     String
+  label     String
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("OPEN") // OPEN | CLOSED
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  periods   AccountingPeriod[]
+  entries   JournalEntry[]
+  @@unique([orgId, label])
+}
+
+model AccountingPeriod {
+  id           String   @id @default(cuid())
+  fiscalYearId String
+  label        String
+  startDate    DateTime
+  endDate      DateTime
+  status       String   @default("OPEN")
+  fiscalYear   FiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+}
+
+// Un document de référence (PDF CGNC, loi 9-88…) et sa version.
+model AccountSource {
+  id          String   @id @default(cuid())
+  name        String
+  kind        String   // PLAN_COMPTABLE | FONCTIONNEMENT | LOI | AUTRE
+  version     String   @default("1")
+  trust       String   // OFFICIEL | COPIE_WEB_NON_OFFICIELLE | REDACTION_INTERNE
+  url         String?
+  importedAt  DateTime @default(now())
+  accounts    Account[]
+}
+
+model Account {
+  id             String  @id @default(cuid())
+  number         String  @unique
+  label          String
+  classNo        String
+  parentNumber   String?
+  nature         String  // ACTIF | PASSIF | CHARGE | PRODUIT | RESULTAT | TRESORERIE_ACTIF | TRESORERIE_PASSIF | SPECIAL
+  normalBalance  String  // DEBITEUR | CREDITEUR | VARIABLE
+  postable       Boolean @default(true)
+  sourceId       String
+  sourcePage     Int?
+  verification   String  // SOURCE_RECOUPEE | PDF_OFFICIEL | NON_VERIFIE
+  debitFunction  String?
+  creditFunction String?
+  examples       String? // JSON string[]
+  related        String? // JSON string[] (numéros)
+  fichStatus     String  @default("GENERIQUE") // GENERIQUE | REDIGEE_A_VALIDER | PDF_OFFICIEL
+  source         AccountSource @relation(fields: [sourceId], references: [id])
+  lines          JournalLine[]
+  @@index([classNo])
+  @@index([parentNumber])
+}
+
+model Journal {
+  id      String @id @default(cuid())
+  orgId   String
+  code    String // ACH VTE BQ CAI OD
+  label   String
+  org     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  entries JournalEntry[]
+  @@unique([orgId, code])
+}
+
+model JournalEntry {
+  id            String   @id @default(cuid())
+  orgId         String
+  fiscalYearId  String
+  journalId     String
+  seq           Int?     // numéro chronologique attribué à la validation (par exercice)
+  date          DateTime
+  reference     String   // pièce justificative (n° facture…)
+  label         String
+  status        String   @default("DRAFT") // DRAFT | VALIDATED
+  origin        String   @default("MANUAL") // MANUAL | ASSISTANT | FORM | DEMO | REVERSAL
+  kind          String?  // type d'opération moteur
+  explanation   String?  // JSON : explications pédagogiques de la proposition
+  dedupKey      String
+  reversalOfId  String?  @unique
+  createdById   String
+  createdAt     DateTime @default(now())
+  validatedById String?
+  validatedAt   DateTime?
+  org           Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  fiscalYear    FiscalYear   @relation(fields: [fiscalYearId], references: [id])
+  journal       Journal      @relation(fields: [journalId], references: [id])
+  reversalOf    JournalEntry? @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy    JournalEntry? @relation("Reversal")
+  lines         JournalLine[]
+  documents     SupportingDocument[]
+  @@unique([fiscalYearId, seq])
+  @@index([orgId, date])
+  @@index([orgId, dedupKey])
+  @@index([orgId, status])
+}
+
+model JournalLine {
+  id          String @id @default(cuid())
+  entryId     String
+  lineNo      Int
+  accountId   String
+  label       String
+  debitCents  BigInt @default(0)
+  creditCents BigInt @default(0)
+  entry       JournalEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account     Account      @relation(fields: [accountId], references: [id])
+  @@index([entryId])
+  @@index([accountId])
+}
+
+model SupportingDocument {
+  id         String   @id @default(cuid())
+  orgId      String
+  entryId    String?
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  sha256     String
+  storedPath String
+  uploadedAt DateTime @default(now())
+  org        Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  entry      JournalEntry? @relation(fields: [entryId], references: [id])
+}
+
+// Catalogue des opérations (descriptif ; la logique est dans lib/engine).
+model AccountingRule {
+  id          String @id @default(cuid())
+  kind        String @unique
+  family      String
+  title       String
+  description String
+  accounts    String // JSON : numéros utilisés
+  status      String @default("A_VALIDER") // A_VALIDER | VALIDEE_PAR_HUMAIN
+}
+
+model TaxRule {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  label        String
+  ratePercent  Float
+  validFrom    String?
+  validTo      String?
+  verified     Boolean  @default(false)
+  legalRef     String?
+  note         String?
+}
+
+model Exercise {
+  id        String   @id @default(cuid())
+  orgId     String
+  level     Int      // 1 débutant, 2 intermédiaire, 3 professionnel
+  chapter   String
+  title     String
+  statement String
+  params    String   // JSON des paramètres moteur (la correction est recalculée côté serveur)
+  seriesId  String?
+  createdById String?
+  createdAt DateTime @default(now())
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  attempts  ExerciseAttempt[]
+}
+
+model ExerciseAttempt {
+  id         String   @id @default(cuid())
+  exerciseId String
+  userId     String
+  answer     String   // JSON
+  score      Float
+  feedback   String   // JSON
+  createdAt  DateTime @default(now())
+  exercise   Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  orgId     String?
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  detail    String   @default("{}")
+  createdAt DateTime @default(now())
+  org       Organization? @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  user      User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  @@index([orgId, createdAt])
+}

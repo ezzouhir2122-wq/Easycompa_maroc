@@ -1,0 +1,11 @@
+node_modules
+.next
+*.db
+*.db-journal
+storage/
+docs-sources/
+.env
+tsconfig.tsbuildinfo
+next-env.d.ts
+.claude/
+*.docx
