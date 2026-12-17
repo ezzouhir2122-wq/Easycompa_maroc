@@ -9,3 +9,4 @@ tsconfig.tsbuildinfo
 next-env.d.ts
 .claude/
 *.docx
+prisma/schema.postgres.prisma
