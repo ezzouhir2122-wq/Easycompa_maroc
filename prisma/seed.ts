@@ -4,6 +4,7 @@ import { referential, REF_SOURCE, PDF_SOURCE, CLASS_TITLES } from "../lib/refere
 import { FICHES, GENERIC } from "../lib/fiches";
 import { OPS, buildProposal, Params } from "../lib/engine/ops";
 import { hashPassword } from "../lib/auth";
+import { DEFAULT_JOURNALS } from "../lib/orgs";
 import { createDraft, validateEntry, Ctx } from "../lib/ledger";
 
 const DEMO_PASSWORD = "Demo2026!";
@@ -30,7 +31,7 @@ async function main() {
     const u = await prisma.user.create({ data: { email, name, passwordHash: hashPassword(DEMO_PASSWORD) } });
     await prisma.membership.create({ data: { userId: u.id, orgId: org.id, role } }); users[role] = u.id;
   }
-  for (const [code, label] of [["ACH", "Journal des achats"], ["VTE", "Journal des ventes"], ["BQ", "Journal de banque"], ["CAI", "Journal de caisse"], ["OD", "Opérations diverses"]]) await prisma.journal.create({ data: { orgId: org.id, code, label } });
+  for (const [code, label] of DEFAULT_JOURNALS) await prisma.journal.create({ data: { orgId: org.id, code, label } });
   const fy = await prisma.fiscalYear.create({ data: { orgId: org.id, label: "2026", startDate: new Date("2026-01-01"), endDate: new Date("2026-12-31") } });
   await prisma.fiscalYear.create({ data: { orgId: org.id, label: "2025", startDate: new Date("2025-01-01"), endDate: new Date("2025-12-31"), status: "CLOSED" } });
 

@@ -15,7 +15,7 @@ export function Nav({ items }: { items: readonly (readonly [string, string])[] }
   );
 }
 
-export function Toolbar({ ctx }: { ctx: { orgs: { id: string; name: string }[]; orgId: string; fiscalYears: { id: string; label: string; status: string }[]; fiscalYearId: string; userName: string; role: string } }) {
+export function Toolbar({ ctx }: { ctx: { orgs: { id: string; name: string }[]; orgId: string; fiscalYears: { id: string; label: string; status: string }[]; fiscalYearId: string; userName: string; role: string; guest?: boolean } }) {
   const router = useRouter();
   const [theme, setTheme] = useState("dark"); const [ped, setPed] = useState(false);
   useEffect(() => { setTheme(document.documentElement.dataset.theme ?? "dark"); setPed(document.documentElement.dataset.ped === "1"); }, []);
@@ -30,7 +30,7 @@ export function Toolbar({ ctx }: { ctx: { orgs: { id: string; name: string }[]; 
       <button className="btn" aria-pressed={ped} onClick={() => { const v = !ped; setPed(v); localStorage.setItem("ec_ped", v ? "1" : "0"); if (v) document.documentElement.dataset.ped = "1"; else delete document.documentElement.dataset.ped; }}>🎓 Mode pédagogique : {ped ? "activé" : "désactivé"}</button>
       <button className="btn" onClick={() => { const t = theme === "dark" ? "light" : "dark"; setTheme(t); document.documentElement.dataset.theme = t; localStorage.setItem("ec_theme", t); }}>{theme === "dark" ? "☀ Mode clair" : "🌙 Mode sombre"}</button>
       <span className="text-xs text-mute">{ctx.userName} · {ctx.role}</span>
-      <button className="btn" onClick={async () => { await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); router.refresh(); }}>Quitter</button>
+      <button className="btn" onClick={async () => { if (ctx.guest && !confirm("Votre espace personnel est lié à ce navigateur, sans mot de passe. Si vous quittez, vous perdrez l'accès à vos entreprises. Quitter quand même ?")) return; await fetch("/api/auth/logout", { method: "POST" }); router.push("/login"); router.refresh(); }}>Quitter</button>
     </>
   );
 }
