@@ -3,6 +3,8 @@ import { requireCtx } from "@/lib/session";
 import { aiEnabled } from "@/lib/ai";
 import PedagoForm from "@/components/PedagoForm";
 import OrgForm from "@/components/OrgForm";
+import { NewAccessCode } from "@/components/AccessCode";
+import Link from "next/link";
 
 export default async function Page() {
   const ctx = await requireCtx();
@@ -21,13 +23,16 @@ export default async function Page() {
             <p className="text-xs text-mute mt-2">Pour changer d'entreprise, utilisez la liste en haut de l'écran.</p>
           </div>
         </div>
-        {(ctx.shared || ctx.guest) && <p className="text-xs text-warn mt-2">{ctx.shared
-          ? "Vous utilisez le compte démo commun. En créant une entreprise, un espace personnel est créé pour ce navigateur : vous seul verrez vos entreprises."
-          : "Espace personnel sans mot de passe, lié à ce navigateur. Utilisez toujours le même navigateur, n'effacez pas ses cookies et n'utilisez pas « Quitter », sinon vous perdrez l'accès à vos entreprises."}</p>}
+        {ctx.shared && <p className="text-sm text-warn mt-2">Vous utilisez le compte démo commun. En créant une entreprise, un espace personnel est créé pour vous seul, avec un <b>code d'accès</b> à noter. Vous avez déjà un code ? <Link className="underline" href="/login#code">Retrouver mon espace</Link>.</p>}
+        {ctx.guest && <div className="mt-3 border-t border-line pt-3 space-y-2">
+          <div className="font-bold">Retrouver mes entreprises sur un autre PC</div>
+          <p className="text-sm text-mute">Votre espace n'a ni e-mail ni mot de passe : votre <b>code d'accès</b> permet de le retrouver partout (page de connexion › « J'ai un code d'accès »). Code perdu ? Affichez-en un nouveau ici tant que vous êtes sur ce PC ; l'ancien cessera de fonctionner.</p>
+          <NewAccessCode />
+        </div>}
       </div>
       <div className="grid md:grid-cols-2 gap-3">
         <div className="card"><div className="h2">Entreprise</div><table className="tbl"><tbody>
-          <Row k="Nom" v={ctx.orgName} /><Row k="Votre rôle" v={ctx.role} /><Row k="Utilisateur" v={`${ctx.userName} (${ctx.email})`} />
+          <Row k="Nom" v={ctx.orgName} /><Row k="Votre rôle" v={ctx.role} /><Row k="Utilisateur" v={ctx.guest ? `${ctx.userName} (espace personnel)` : `${ctx.userName} (${ctx.email})`} />
           {Object.entries(ctx.settings).map(([k, v]) => <Row key={k} k={k} v={String(v)} />)}
         </tbody></table></div>
         {(ctx.role === "ADMIN" || ctx.role === "TRAINER") && <div className="card"><div className="h2">Coordonnées pédagogiques</div><PedagoForm init={{ filiere: ctx.settings.filiere ?? "", efp: ctx.settings.efp ?? "", annee: ctx.settings.annee ?? "" }} /></div>}

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { prisma } from "@/lib/db";
-import { createTrainingOrg, GUEST_DOMAIN, MAX_ORGS_PER_USER } from "@/lib/orgs";
+import { createTrainingOrg, findByAccessCode, issueAccessCode, GUEST_DOMAIN, MAX_ORGS_PER_USER } from "@/lib/orgs";
 import { checkPassword } from "@/lib/auth";
 
 let demoUser: string, demoOrg: string;
@@ -24,6 +24,18 @@ describe("entreprises d'entraînement", () => {
     expect((await prisma.journal.findMany({ where: { orgId: r.orgId } })).map((j) => j.code).sort()).toEqual(["ACH", "BQ", "CAI", "OD", "VTE"]);
     const fy = await prisma.fiscalYear.findUniqueOrThrow({ where: { id: r.fiscalYearId } });
     expect([fy.label, fy.status, fy.startDate.toISOString().slice(0, 10), fy.endDate.toISOString().slice(0, 10)]).toEqual(["2026", "OPEN", "2026-01-01", "2026-12-31"]);
+  });
+
+  it("code d'accès : retrouve l'espace, refuse un mauvais code, l'ancien code expire", async () => {
+    const r = await create({ userId: demoUser, guestFrom: demoUser, name: "SARL Code", year: 2026 });
+    expect(r.accessCode).toMatch(/^[A-Z2-9]{6}-[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+    expect((await findByAccessCode(prisma, r.accessCode!))?.id).toBe(r.userId);
+    expect((await findByAccessCode(prisma, " " + r.accessCode!.toLowerCase().replace(/-/g, " ") + " "))?.id).toBe(r.userId); // saisie tolérante
+    expect(await findByAccessCode(prisma, r.accessCode!.slice(0, -1) + (r.accessCode!.endsWith("A") ? "B" : "A"))).toBeNull();
+    expect(await findByAccessCode(prisma, "court")).toBeNull();
+    const nouveau = await prisma.$transaction((tx) => issueAccessCode(tx, r.userId));
+    expect(await findByAccessCode(prisma, r.accessCode!)).toBeNull();
+    expect((await findByAccessCode(prisma, nouveau))?.id).toBe(r.userId);
   });
 
   it("avec une session : même utilisateur, limite d'entreprises respectée", async () => {

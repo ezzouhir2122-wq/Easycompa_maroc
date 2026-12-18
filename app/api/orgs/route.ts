@@ -17,7 +17,8 @@ export const POST = (req: Request) => handle(async () => {
   // Sans session = compte démo partagé par tous les visiteurs : on crée un espace personnel pour ce navigateur.
   const shared = !readToken((await cookies()).get("ec_session")?.value);
   const r = await prisma.$transaction((tx) => createTrainingOrg(tx, { userId: ctx.userId, guestFrom: shared ? ctx.userId : undefined, name: b.name, year: b.year }));
-  const res = NextResponse.json({ ok: true });
+  // Le code d'accès n'est affiché qu'une fois : il permet de retrouver l'espace sur un autre appareil.
+  const res = NextResponse.json({ ok: true, accessCode: r.accessCode ?? null });
   if (shared) res.cookies.set("ec_session", signToken(r.userId, 24 * 365), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: YEAR });
   res.cookies.set("ec_org", r.orgId, { path: "/", httpOnly: true, sameSite: "lax", maxAge: YEAR });
   res.cookies.set("ec_fy", r.fiscalYearId, { path: "/", httpOnly: true, sameSite: "lax", maxAge: YEAR });
