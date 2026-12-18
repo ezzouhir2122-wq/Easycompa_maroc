@@ -20,6 +20,7 @@ export default function Login() {
         {codeErr && <p role="alert" className="text-bad text-sm">{codeErr}</p>}
         <button className="btn btn-primary w-full justify-center">Retrouver mon espace</button>
       </form>
+      <p className="text-xs text-mute mt-4">© EZZOUHIR ELMUSTAPHA · OFPPT/ISGI Marrakech</p>
     </div>
   );
 }
