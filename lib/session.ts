@@ -9,8 +9,10 @@ export interface AppCtx extends Ctx { userName: string; email: string; orgName: 
 export async function getCtx(): Promise<AppCtx | null> {
   const c = await cookies();
   const uid = readToken(c.get("ec_session")?.value);
-  if (!uid) return null;
-  const user = await prisma.user.findUnique({ where: { id: uid }, include: { memberships: { include: { org: true } } } });
+  // Mode démo : sans session, on entre avec ce compte (variable absente = connexion obligatoire).
+  const demo = process.env.DEMO_AUTOLOGIN_EMAIL?.trim().toLowerCase();
+  if (!uid && !demo) return null;
+  const user = await prisma.user.findUnique({ where: uid ? { id: uid } : { email: demo }, include: { memberships: { include: { org: true } } } });
   if (!user || !user.memberships.length) return null;
   const m = user.memberships.find((x) => x.orgId === c.get("ec_org")?.value) ?? user.memberships[0];
   const fys = await prisma.fiscalYear.findMany({ where: { orgId: m.orgId }, orderBy: { startDate: "desc" } });

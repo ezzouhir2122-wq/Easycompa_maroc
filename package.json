@@ -12,8 +12,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma db push --force-reset && tsx prisma/seed.ts",
     "import:referentiel": "tsx scripts/import-referentiel.ts",
-    "db:pg:push": "node scripts/pg-schema.mjs && prisma db push --schema prisma/schema.postgres.prisma",
-    "db:pg:seed": "node scripts/pg-schema.mjs && prisma generate --schema prisma/schema.postgres.prisma && tsx prisma/seed.ts"
+    "db:pg:push": "node scripts/pg-run.mjs \"prisma db push --schema prisma/schema.postgres.prisma\"",
+    "db:pg:seed": "node scripts/pg-run.mjs \"prisma generate --schema prisma/schema.postgres.prisma\" \"tsx prisma/seed.ts\""
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
