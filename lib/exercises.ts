@@ -17,7 +17,7 @@ export function generateExercise(level: number, chapter: Chapter, seed: number):
   const q = ["Identifier la nature de l'opération.", "Choisir les comptes (numéro CGNC).", "Déterminer les montants au débit et au crédit.", ...(level > 1 ? ["Justifier le calcul de la TVA."] : [])];
   const date = "2026-03-" + String(1 + Math.floor(r() * 27)).padStart(2, "0"); const ref = "EX" + (100 + Math.floor(r() * 899));
   const S = pick(SUPPLIERS), C = pick(CLIENTS); const mk = (title: string, statement: string, params: Params): Generated => ({ chapter, level, title, statement, params: { ...params, date, reference: ref }, questions: q });
-  const rate = level === 1 ? 20 : pick([20, 20, 14, 10]);
+  const rate = level === 1 ? 20 : pick([20, 20, 10]);
   switch (chapter) {
     case "achats": {
       const a = amt(1000, 20000); const stl = pick(["CREDIT", "BANQUE"] as const);

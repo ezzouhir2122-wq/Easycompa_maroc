@@ -54,6 +54,8 @@ describe("informations manquantes : jamais d'hypothèse silencieuse", () => {
     expect(p.lines).toHaveLength(0);
   });
   it("taux de TVA absent => question (pas de 20 % par défaut)", () => expect(run("Vente de marchandises de 8 000 DH HT réglée par banque").questions.map((q) => q.id)).toContain("vatRate"));
+  it("ancien taux 14 % (supprimé en 2026) => ignoré, question posée", () => expect(run("Vente de marchandises de 8 000 DH HT, TVA 14 %, réglée par banque").questions.map((q) => q.id)).toContain("vatRate"));
+  it("taux 10 % reconnu", () => expect(run("Vente de marchandises de 8 000 DH HT, TVA 10 %, réglée par banque").questions.map((q) => q.id)).not.toContain("vatRate"));
   it("nature de charge inconnue", () => expect(buildProposal({ kind: "achat_charge", amount: 1000, vatRate: 0, settlement: "CAISSE" }).questions.map((q) => q.id)).toContain("chargeType"));
 });
 

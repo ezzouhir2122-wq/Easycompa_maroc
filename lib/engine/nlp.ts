@@ -1,6 +1,6 @@
 // Interprétation déterministe du français courant (sans IA). L'IA, si configurée, ne fait que proposer des paramètres ; le moteur recalcule tout.
 import { parseMad } from "../money";
-import type { Params, Settle } from "./ops";
+import { VAT_RATE_CHOICES, type Params, type Settle } from "./ops";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
@@ -57,7 +57,11 @@ export function parseOperation(text: string): Parsed {
   if (am) { try { p.amount = parseMad(am[1].replace(/(\d)\.(\d{3})(?!\d)/g, "$1$2")); rec.push(`montant → ${am[1]}`); } catch { /* question posée */ } }
   if (has(/\bttc\b|toutes taxes/)) { p.amountType = "TTC"; rec.push("TTC"); } else if (has(/\bht\b|hors taxes?/)) { p.amountType = "HT"; rec.push("HT"); }
   const v = t.match(/tva\s*(?:de|a|:)?\s*(\d+(?:[.,]\d+)?)\s*%/) ?? t.match(/(\d+(?:[.,]\d+)?)\s*%\s*(?:de\s*)?tva/);
-  if (v) { p.vatRate = Number(v[1].replace(",", ".")); rec.push(`TVA ${p.vatRate} %`); }
+  if (v) {
+    const r = Number(v[1].replace(",", "."));
+    // Taux hors 20/10/0 (ex. ancien 7 % ou 14 %) : ignoré, la question du taux sera posée.
+    if (VAT_RATE_CHOICES.includes(r)) { p.vatRate = r; rec.push(`TVA ${r} %`); } else rec.push(`TVA ${r} % ignorée (taux en vigueur : 20 % ou 10 %)`);
+  }
   else if (has(/sans tva|exonere|hors tva/)) { p.vatRate = 0; rec.push("sans TVA"); }
   if (has(/non recuperable|tva non deductible/)) p.vatDeductible = false;
   const settle: [RegExp, Settle][] = [[/a credit|sur credit|a terme/, "CREDIT"], [/effet|traite|lettre de change/, "EFFET"], [/especes|espece|caisse|cash|liquide/, "CAISSE"], [/banque|bancaire|virement|cheque|carte|compte courant/, "BANQUE"]];

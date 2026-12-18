@@ -23,8 +23,8 @@ export interface FieldSpec { name: keyof Params; label: string; type: "amount" |
 export interface OpDef { kind: string; family: string; title: string; description: string; accounts: string[]; fields: FieldSpec[]; build: (p: Params) => Partial<Proposal> & { lines?: PLine[] } }
 
 // Taux affichés comme CHOIX seulement : jamais appliqués sans que l'utilisateur ou le texte les fournisse.
-// À vérifier dans le CGI à la date de l'opération (non vérifié ici).
-export const VAT_RATE_CHOICES = [20, 14, 10, 7, 0];
+// Réforme LF 2024 achevée au 1er janvier 2026 : deux taux seulement, 20 % (normal) et 10 % (réduit) ; 7 % et 14 % supprimés.
+export const VAT_RATE_CHOICES = [20, 10, 0];
 const rateChoices = VAT_RATE_CHOICES.map((r) => ({ value: String(r), label: r === 0 ? "0 % — sans TVA / exonéré (à justifier)" : `${r} %` }));
 const Q = {
   amount: { id: "amount", type: "amount", text: "Quel est le montant de l'opération (en DH) ?", why: "Le montant est indispensable au calcul." } as Question,

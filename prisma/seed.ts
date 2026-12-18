@@ -22,7 +22,7 @@ async function main() {
       examples: f ? JSON.stringify(f.examples) : null, related: f ? JSON.stringify(f.related) : null, fichStatus: f ? "REDIGEE_A_VALIDER" : "GENERIQUE" };
   }) });
   await prisma.accountingRule.createMany({ data: OPS.map((o) => ({ kind: o.kind, family: o.family, title: o.title, description: o.description, accounts: JSON.stringify(o.accounts) })) });
-  await prisma.taxRule.createMany({ data: [20, 14, 10, 7, 0].map((r) => ({ code: `TVA_${r}`, label: r ? `TVA ${r} %` : "Sans TVA / exonéré", ratePercent: r, verified: false, legalRef: "CGI — à vérifier à la date de l'opération", note: "Taux proposé comme choix ; jamais appliqué sans choix explicite. Non vérifié dans un texte officiel." })) });
+  await prisma.taxRule.createMany({ data: [20, 10, 0].map((r) => ({ code: `TVA_${r}`, label: r ? `TVA ${r} %` : "Sans TVA / exonéré", ratePercent: r, verified: false, legalRef: "CGI — réforme LF 2024 achevée au 01/01/2026 : taux 20 % et 10 % (7 % et 14 % supprimés)", note: "Taux proposé comme choix ; jamais appliqué sans choix explicite." })) });
 
   const org = await prisma.organization.create({ data: { name: "Société Démo Maroc SARL", currency: "MAD", isDemo: true, settings: JSON.stringify({ filiere: "GEOGRH202", efp: "EFP ISGI Marrakech", annee: "2026/2027", note: "Données fictives" }) } });
   const users: Record<string, string> = {};
@@ -47,7 +47,7 @@ async function main() {
     { kind: "vente_marchandises", amount: 8000000, amountType: "HT", ...V, settlement: "CREDIT", date: "2026-01-25", reference: "V001" },
     { kind: "vente_marchandises", amount: 2500000, amountType: "HT", ...V, settlement: "BANQUE", date: "2026-01-28", reference: "V002" },
     { kind: "achat_charge", chargeType: "loyer", amount: 400000, vatRate: 0, settlement: "CAISSE", date: "2026-01-31", reference: "LOY-01" },
-    { kind: "achat_charge", chargeType: "electricite_eau", amount: 180000, amountType: "TTC", vatRate: 14, settlement: "BANQUE", date: "2026-02-02", reference: "EL-01" },
+    { kind: "achat_charge", chargeType: "electricite_eau", amount: 180000, amountType: "TTC", vatRate: 20, settlement: "BANQUE", date: "2026-02-02", reference: "EL-01" },
     { kind: "achat_fournitures_bureau", amount: 120000, amountType: "HT", ...V, settlement: "CREDIT", date: "2026-02-03", reference: "F003" },
     { kind: "paiement_fournisseur", amount: 6000000, settlement: "BANQUE", date: "2026-02-05", reference: "VIR-01" },
     { kind: "encaissement_client", amount: 4800000, settlement: "BANQUE", date: "2026-02-10", reference: "ENC-01" },
